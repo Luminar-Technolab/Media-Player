@@ -1,15 +1,47 @@
-import { Plus } from 'lucide-react'
+import { AlertCircle, Plus } from 'lucide-react'
 import './App.css'
 import Header from './components/Header'
 import MediaList from './components/MediaList'
 import MediaPlayer from './components/MediaPlayer'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import MediaForm from './components/MediaForm'
+import Loading from './components/Loading'
+import { getMedia } from './services/mediaSevices'
 
 function App() {
 
   const [showForm,setShowForm] = useState(false)
+  const [media,setMedia] = useState([])
+  const [loading,setLoading] = useState(true)
+  const [error,setError] = useState("")
+  const [currentMedia,setCurrentMedia] = useState(null)
 
+
+  const fetchMedia = async()=>{
+    try{
+      setLoading(true)
+      setError("")
+      const data = await getMedia()
+      setMedia(data)
+    }catch(error){
+      if(error.code !== "ERR_CANCELED"){
+        setError(
+          error.message?.data?.message ||
+          error.message ||
+          "Unable to load Media"
+        )
+      }
+    }finally{
+      setLoading(false)
+    }
+  }
+
+  useEffect(()=>{
+    fetchMedia()
+  },[])
+
+  // console.log(loading,error,media);
+  
   return (
     <div className='min-h-screen pb-32'>
       <div className='max-w-7xl mx-auto p-6'>
@@ -25,15 +57,34 @@ function App() {
           Add Media
           </button>
         </div>
-        {/* media list */}
-        <MediaList/>
+        {/* loading */}
+        {loading && <Loading/> }
+        {/* error */}
+        {
+          !loading && error && (
+            <div className="bg-red-950/40 border border-red-800 rounded-xl p-8 text-center">
+              <AlertCircle size={40} className='text-red-400 mx-auto mb-3'/>
+              <h3 className="font-bold text-lg">
+                Something went wrong
+              </h3>
+              <p className="text-gray-400 mt-2">
+                {error}
+              </p>
+            </div>
+          )
+        }
+        {/* success */}
+        {!loading && !error && (
+         <MediaList media={media} currentMedia={currentMedia} onPlay={item=>setCurrentMedia(item)}/>
+        )
+        }
         {
           showForm && (
             <MediaForm onClose={()=>setShowForm(false)}/>
           )
         }
       </div>
-      <MediaPlayer/>
+      <MediaPlayer media={currentMedia}/>
     </div>
   )
 }
